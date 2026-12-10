@@ -4,7 +4,11 @@ version = "0.1.0"
 description = "Measures of a project's code and workflow: readings, not gates"
 readme = "README.md"
 requires-python = ">=3.15"
-dependencies = []
+dependencies = [
+    "pydantic>=2.13",
+    "pygit2>=1.21.0",
+    "standards-runtime",
+]
 
 [project.scripts]
 tuner = "tuner.shell.cli:main"
@@ -23,6 +27,9 @@ dev = [
 [tool.uv]
 required-version = ">=0.13"
 
+[tool.uv.sources]
+standards-runtime = { git = "https://github.com/orchestra-dev/standards", subdirectory = "packages/runtime", rev = "5ff72754b57c0bc431fef6917104cd60bdf7060e" }
+
 [tool.importlinter]
 root_package = "tuner"
 
@@ -30,7 +37,7 @@ root_package = "tuner"
 name = "core is the bottom layer"
 type = "layers"
 containers = ["tuner"]
-layers = ["(__main__)", "shell", "core"]
+layers = ["(__main__) | passes", "shell", "core"]
 exhaustive = true
 
 [tool.pytest]
