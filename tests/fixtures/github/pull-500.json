@@ -1,0 +1,17 @@
+{
+ "number": 500,
+ "title": "Report the pull request's verdict from its own workflow",
+ "state": "closed",
+ "created_at": "2026-12-08T19:40:06Z",
+ "updated_at": "2026-12-08T20:01:43Z",
+ "closed_at": "2026-12-08T20:01:42Z",
+ "merged_at": "2026-12-08T20:01:42Z",
+ "additions": 16,
+ "deletions": 11,
+ "base": {
+  "ref": "main"
+ },
+ "head": {
+  "ref": "verdict-once"
+ }
+}

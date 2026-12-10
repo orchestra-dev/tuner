@@ -1,0 +1,25 @@
+{
+ "total_count": 2,
+ "jobs": [
+  {
+   "id": 147759409778,
+   "run_id": 48145830128,
+   "name": "gate / parts",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-08T19:45:35Z",
+   "started_at": "2026-12-08T19:46:43Z",
+   "completed_at": "2026-12-08T19:46:52Z"
+  },
+  {
+   "id": 147759412463,
+   "run_id": 48145830128,
+   "name": "main",
+   "status": "completed",
+   "conclusion": "skipped",
+   "created_at": "2026-12-08T19:45:35Z",
+   "started_at": "2026-12-08T19:45:35Z",
+   "completed_at": "2026-12-08T19:45:35Z"
+  }
+ ]
+}

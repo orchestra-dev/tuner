@@ -1,0 +1,17 @@
+[
+ {
+  "number": 500,
+  "title": "Report the pull request's verdict from its own workflow",
+  "updated_at": "2026-12-08T20:01:43Z"
+ },
+ {
+  "number": 486,
+  "title": "Run TypeScript fixture behaviours in process with versioned recordings",
+  "updated_at": "2026-12-08T19:44:40Z"
+ },
+ {
+  "number": 376,
+  "title": "Find a uv workspace member's lock at the workspace root (#313 b, step 1)",
+  "updated_at": "2026-12-05T20:18:16Z"
+ }
+]

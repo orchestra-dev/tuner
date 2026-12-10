@@ -1,0 +1,51 @@
+{
+ "total_count": 3,
+ "workflow_runs": [
+  {
+   "id": 48145830128,
+   "name": "Standards",
+   "head_branch": "gh-readonly-queue/main/pr-502-df2e1ececb057e334ef1efc2e0329dd721a5c606",
+   "head_sha": "2c6f14eb74db07c2394a010b1640afb4ed80a7c8",
+   "event": "merge_group",
+   "status": "completed",
+   "conclusion": "failure",
+   "pull_requests": [],
+   "created_at": "2026-12-08T19:45:34Z",
+   "updated_at": "2026-12-08T20:11:09Z",
+   "run_attempt": 1,
+   "run_started_at": "2026-12-08T19:45:34Z"
+  },
+  {
+   "id": 48145832898,
+   "name": "Standards",
+   "head_branch": "gh-readonly-queue/main/pr-486-2c6f14eb74db07c2394a010b1640afb4ed80a7c8",
+   "head_sha": "7988f61064b83ce5a3645620cea67c5031e4dada",
+   "event": "merge_group",
+   "status": "completed",
+   "conclusion": "failure",
+   "pull_requests": [],
+   "created_at": "2026-12-08T19:45:35Z",
+   "updated_at": "2026-12-08T20:04:24Z",
+   "run_attempt": 1,
+   "run_started_at": "2026-12-08T19:45:35Z"
+  },
+  {
+   "id": 48148519694,
+   "name": "Pull request",
+   "head_branch": "gate-fewer-jobs",
+   "head_sha": "af958764ed9007335a56b4afe9bc0a7d21378bd5",
+   "event": "pull_request",
+   "status": "completed",
+   "conclusion": "success",
+   "pull_requests": [
+    {
+     "number": 503
+    }
+   ],
+   "created_at": "2026-12-08T19:59:31Z",
+   "updated_at": "2026-12-08T20:01:49Z",
+   "run_attempt": 1,
+   "run_started_at": "2026-12-08T19:59:31Z"
+  }
+ ]
+}

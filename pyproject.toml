@@ -5,6 +5,9 @@ description = "Measures of a project's code and workflow: readings, not gates"
 readme = "README.md"
 requires-python = ">=3.15"
 dependencies = [
+    "duckdb>=2.0.1",
+    "home",
+    "ordered",
     "pydantic>=2.13",
     "pygit2>=1.21.0",
     "standards-runtime",
@@ -28,6 +31,8 @@ dev = [
 required-version = ">=0.13"
 
 [tool.uv.sources]
+home = { git = "https://github.com/orchestra-dev/home", rev = "88d9d67a3e69347faa14ee91bb4dd2e9af05f231" }
+ordered = { git = "https://github.com/JimLundin/standards", subdirectory = "python/ordered", rev = "50c01c7cfd126a11c6fa7dd800e145ad56a0385e" }
 standards-runtime = { git = "https://github.com/orchestra-dev/standards", subdirectory = "packages/runtime", rev = "5ff72754b57c0bc431fef6917104cd60bdf7060e" }
 
 [tool.importlinter]

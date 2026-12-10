@@ -6,3 +6,7 @@ mutants/
 .coverage
 .claude/
 .standards/
+.gate.log
+.gate-findings.sh
+.gate.txt
+.verify.log

@@ -1,0 +1,17 @@
+{
+ "number": 486,
+ "title": "Run TypeScript fixture behaviours in process with versioned recordings",
+ "state": "open",
+ "created_at": "2026-12-08T17:04:24Z",
+ "updated_at": "2026-12-08T19:44:40Z",
+ "closed_at": null,
+ "merged_at": null,
+ "additions": 6949,
+ "deletions": 9803,
+ "base": {
+  "ref": "main"
+ },
+ "head": {
+  "ref": "476-fixtures-wiring"
+ }
+}
