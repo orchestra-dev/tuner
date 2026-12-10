@@ -1,0 +1,48 @@
+[project]
+name = "tuner"
+version = "0.1.0"
+description = "Measures of a project's code and workflow: readings, not gates"
+readme = "README.md"
+requires-python = ">=3.15"
+dependencies = []
+
+[project.scripts]
+tuner = "tuner.shell.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ruff", "basedpyright", "vulture", "import-linter",
+    "pytest", "coverage", "hypothesis",
+    "mutmut; sys_platform != 'win32'",
+]
+
+[tool.uv]
+required-version = ">=0.13"
+
+[tool.importlinter]
+root_package = "tuner"
+
+[[tool.importlinter.contracts]]
+name = "core is the bottom layer"
+type = "layers"
+containers = ["tuner"]
+layers = ["(__main__)", "shell", "core"]
+exhaustive = true
+
+[tool.pytest]
+strict = true
+testpaths = ["tests"]
+addopts = ["--hypothesis-profile=fast", "-m", "not slow"]
+markers = ["slow: runs only in the full profile"]
+
+[tool.mutmut]
+source_paths = ["src/"]
+pytest_add_cli_args = ["--hypothesis-profile=mutation"]
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
