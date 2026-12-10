@@ -269,9 +269,8 @@ httpx = [
 [[package]]
 name = "home"
 version = "0.1.0"
-source = { git = "https://github.com/orchestra-dev/home?rev=88d9d67a3e69347faa14ee91bb4dd2e9af05f231#88d9d67a3e69347faa14ee91bb4dd2e9af05f231" }
+source = { git = "https://github.com/orchestra-dev/home?rev=6e0c993350c5c9a1a83fc7ffbd07c48a182f9ce5#6e0c993350c5c9a1a83fc7ffbd07c48a182f9ce5" }
 dependencies = [
-    { name = "duckdb" },
     { name = "githubkit" },
     { name = "ordered" },
     { name = "pydantic" },
@@ -831,7 +830,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "duckdb", specifier = ">=2.0.1" },
-    { name = "home", git = "https://github.com/orchestra-dev/home?rev=88d9d67a3e69347faa14ee91bb4dd2e9af05f231" },
+    { name = "home", git = "https://github.com/orchestra-dev/home?rev=6e0c993350c5c9a1a83fc7ffbd07c48a182f9ce5" },
     { name = "ordered", git = "https://github.com/JimLundin/standards?subdirectory=python%2Fordered&rev=50c01c7cfd126a11c6fa7dd800e145ad56a0385e" },
     { name = "pydantic", specifier = ">=2.13" },
     { name = "pygit2", specifier = ">=1.21.0" },

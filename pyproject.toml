@@ -31,7 +31,7 @@ dev = [
 required-version = ">=0.13"
 
 [tool.uv.sources]
-home = { git = "https://github.com/orchestra-dev/home", rev = "88d9d67a3e69347faa14ee91bb4dd2e9af05f231" }
+home = { git = "https://github.com/orchestra-dev/home", rev = "6e0c993350c5c9a1a83fc7ffbd07c48a182f9ce5" }
 ordered = { git = "https://github.com/JimLundin/standards", subdirectory = "python/ordered", rev = "50c01c7cfd126a11c6fa7dd800e145ad56a0385e" }
 standards-runtime = { git = "https://github.com/orchestra-dev/standards", subdirectory = "packages/runtime", rev = "5ff72754b57c0bc431fef6917104cd60bdf7060e" }
 
