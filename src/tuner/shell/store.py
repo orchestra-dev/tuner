@@ -4,8 +4,8 @@ from typing import Final, assert_never
 lazy from collections.abc import Sequence
 
 import duckdb
-from standards_runtime.collections import FrozenList, FrozenOrderedSet
-from standards_runtime.results import Err, Ok, Result
+from std.collections import FrozenList, FrozenOrderedSet
+from std.result import Err, Ok, Result
 
 from tuner.core.reports import VIEWS
 from tuner.core.telemetry import (

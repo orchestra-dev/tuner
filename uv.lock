@@ -500,9 +500,12 @@ wheels = [
 ]
 
 [[package]]
-name = "standards-runtime"
+name = "std"
 version = "0.1.0"
-source = { git = "https://github.com/orchestra-dev/standards?subdirectory=packages%2Fruntime&rev=5ff72754b57c0bc431fef6917104cd60bdf7060e#5ff72754b57c0bc431fef6917104cd60bdf7060e" }
+source = { git = "https://github.com/orchestra-dev/std?rev=65e61a47558183f2afcfda16a5bf7701c3c7af23#65e61a47558183f2afcfda16a5bf7701c3c7af23" }
+dependencies = [
+    { name = "pydantic" },
+]
 
 [[package]]
 name = "textual"
@@ -528,7 +531,7 @@ source = { editable = "." }
 dependencies = [
     { name = "duckdb" },
     { name = "pydantic" },
-    { name = "standards-runtime" },
+    { name = "std" },
 ]
 
 [package.dev-dependencies]
@@ -547,7 +550,7 @@ dev = [
 requires-dist = [
     { name = "duckdb", specifier = ">=2.0.1" },
     { name = "pydantic", specifier = ">=2.13" },
-    { name = "standards-runtime", git = "https://github.com/orchestra-dev/standards?subdirectory=packages%2Fruntime&rev=5ff72754b57c0bc431fef6917104cd60bdf7060e" },
+    { name = "std", git = "https://github.com/orchestra-dev/std?rev=65e61a47558183f2afcfda16a5bf7701c3c7af23" },
 ]
 
 [package.metadata.requires-dev]

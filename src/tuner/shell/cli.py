@@ -7,8 +7,8 @@ from time import time
 from typing import Final, assert_never
 lazy from collections.abc import Sequence
 
-from standards_runtime.collections import FrozenList
-from standards_runtime.results import Err, Ok
+from std.collections import FrozenList
+from std.result import Err, Ok
 
 from tuner.core.command import (
     USAGE,

@@ -3,8 +3,8 @@ from pathlib import Path
 from typing import Final, final
 lazy from collections.abc import Mapping, Sequence
 
-from standards_runtime.collections import FrozenList, FrozenOrderedDict
-from standards_runtime.records import record
+from std.collections import FrozenList, FrozenOrderedDict
+from std.record import record
 
 from tuner.core import transcripts
 from tuner.shell import files, store

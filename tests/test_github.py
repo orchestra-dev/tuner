@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Final
 lazy from collections.abc import Mapping
 
-from standards_runtime.collections import FrozenList, FrozenOrderedDict
+from std.collections import FrozenList, FrozenOrderedDict
 
 from tests.support import opened
 from tuner.core.config import Config, decoded

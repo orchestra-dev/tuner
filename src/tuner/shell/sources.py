@@ -2,7 +2,7 @@ from typing import final
 lazy from datetime import datetime
 lazy from pathlib import Path
 
-from standards_runtime.records import record
+from std.record import record
 
 
 @final

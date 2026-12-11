@@ -12,8 +12,8 @@ from pydantic import (
     with_config,
 )
 from pydantic.alias_generators import to_camel
-from standards_runtime.collections import FrozenList
-from standards_runtime.records import record
+from std.collections import FrozenList
+from std.record import record
 
 from tuner.core.telemetry import (
     Batch,

@@ -7,7 +7,7 @@ requires-python = ">=3.15"
 dependencies = [
     "duckdb>=2.0.1",
     "pydantic>=2.13",
-    "standards-runtime",
+    "std",
 ]
 
 [project.scripts]
@@ -28,7 +28,7 @@ dev = [
 required-version = ">=0.13"
 
 [tool.uv.sources]
-standards-runtime = { git = "https://github.com/orchestra-dev/standards", subdirectory = "packages/runtime", rev = "5ff72754b57c0bc431fef6917104cd60bdf7060e" }
+std = { git = "https://github.com/orchestra-dev/std", rev = "65e61a47558183f2afcfda16a5bf7701c3c7af23" }
 
 [tool.importlinter]
 root_package = "tuner"

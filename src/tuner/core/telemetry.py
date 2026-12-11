@@ -3,8 +3,8 @@ from json import dumps
 from typing import Literal, final
 lazy from collections.abc import Sequence
 
-from standards_runtime.collections import FrozenList
-from standards_runtime.records import record
+from std.collections import FrozenList
+from std.record import record
 
 type StatusCode = Literal["unset", "ok", "error"]
 

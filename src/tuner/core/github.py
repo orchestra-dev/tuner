@@ -6,12 +6,8 @@ from json import dumps
 from typing import Final, final
 
 from pydantic import TypeAdapter
-from standards_runtime.collections import (
-    FrozenList,
-    FrozenOrderedDict,
-    FrozenOrderedSet,
-)
-from standards_runtime.records import record
+from std.collections import FrozenList, FrozenOrderedDict, FrozenOrderedSet
+from std.record import record
 
 from tuner.core.telemetry import Span, StatusCode, json_object
 

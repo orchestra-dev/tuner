@@ -3,7 +3,7 @@ from typing import Annotated, Final, final
 lazy from collections.abc import Sequence
 
 from pydantic import Field, TypeAdapter, ValidationError
-from standards_runtime.records import record
+from std.record import record
 
 CONFIG: Final = PurePath(".config", "tuner", "config.json")
 

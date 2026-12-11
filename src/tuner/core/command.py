@@ -2,8 +2,8 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Final, final
 lazy from collections.abc import Mapping, Sequence
 
-from standards_runtime.collections import FrozenList, FrozenOrderedDict
-from standards_runtime.records import record
+from std.collections import FrozenList, FrozenOrderedDict
+from std.record import record
 
 from tuner.core.github import UNBOUNDED, Window
 from tuner.core.reports import REPORTS

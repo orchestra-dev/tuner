@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Final
 
-from standards_runtime.collections import FrozenList
+from std.collections import FrozenList
 
 from tuner.core import otlp
 from tuner.core.telemetry import Batch

@@ -1,6 +1,6 @@
 from typing import Final
 
-from standards_runtime.collections import FrozenList, FrozenOrderedDict
+from std.collections import FrozenList, FrozenOrderedDict
 
 VIEWS: Final = FrozenList((
     """create or replace view github_runs as select trace_id, span_id, started_at, status,

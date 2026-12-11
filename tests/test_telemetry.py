@@ -1,8 +1,8 @@
 from pathlib import Path
 from typing import Final
 
-from standards_runtime.collections import FrozenList
-from standards_runtime.results import Ok
+from std.collections import FrozenList
+from std.result import Ok
 
 from tests.support import opened
 from tuner.shell import store, telemetry

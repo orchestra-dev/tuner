@@ -5,8 +5,8 @@ from typing import Annotated, Final, Literal, final
 lazy from collections.abc import Sequence
 
 from pydantic import Field, TypeAdapter, ValidationError
-from standards_runtime.collections import FrozenList, FrozenOrderedDict
-from standards_runtime.records import record
+from std.collections import FrozenList, FrozenOrderedDict
+from std.record import record
 
 from tuner.core.telemetry import Span
 

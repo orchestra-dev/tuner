@@ -9,8 +9,8 @@ lazy from collections.abc import Callable, Mapping, Sequence
 lazy from pathlib import Path
 
 from pydantic import TypeAdapter, ValidationError
-from standards_runtime.collections import FrozenList, FrozenOrderedDict
-from standards_runtime.records import record
+from std.collections import FrozenList, FrozenOrderedDict
+from std.record import record
 
 from tuner.core import config, github
 from tuner.core.github import Jobs, Repository, Run, Window

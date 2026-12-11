@@ -4,8 +4,8 @@ lazy from collections.abc import Sequence
 lazy from pathlib import Path
 
 import duckdb
-from standards_runtime.collections import FrozenList
-from standards_runtime.results import Ok
+from std.collections import FrozenList
+from std.result import Ok
 
 from tests.support import opened
 from tuner.core import github, transcripts
