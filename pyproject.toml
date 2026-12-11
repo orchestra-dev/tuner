@@ -7,9 +7,7 @@ requires-python = ">=3.15"
 dependencies = [
     "duckdb>=2.0.1",
     "home",
-    "ordered",
     "pydantic>=2.13",
-    "pygit2>=1.21.0",
     "standards-runtime",
 ]
 
@@ -32,7 +30,6 @@ required-version = ">=0.13"
 
 [tool.uv.sources]
 home = { git = "https://github.com/orchestra-dev/home", rev = "6e0c993350c5c9a1a83fc7ffbd07c48a182f9ce5" }
-ordered = { git = "https://github.com/JimLundin/standards", subdirectory = "python/ordered", rev = "50c01c7cfd126a11c6fa7dd800e145ad56a0385e" }
 standards-runtime = { git = "https://github.com/orchestra-dev/standards", subdirectory = "packages/runtime", rev = "5ff72754b57c0bc431fef6917104cd60bdf7060e" }
 
 [tool.importlinter]
@@ -42,7 +39,7 @@ root_package = "tuner"
 name = "core is the bottom layer"
 type = "layers"
 containers = ["tuner"]
-layers = ["(__main__) | passes", "shell", "core"]
+layers = ["(__main__)", "shell", "core"]
 exhaustive = true
 
 [tool.pytest]

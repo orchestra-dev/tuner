@@ -175,10 +175,6 @@ def moved(
     )
 
 
-def complete(chunk: bytes) -> bytes:
-    return chunk[: chunk.rfind(b"\n") + 1]
-
-
 def description(meta: bytes | None) -> str | None:
     decoded = _decoded(meta, schema=METAS) if meta is not None else None
     return decoded.description if decoded is not None else None

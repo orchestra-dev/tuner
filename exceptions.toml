@@ -1,6 +1,0 @@
-[[exception]]
-path = "src/tuner/**/passes.py"
-rule = "unused"
-names = ["missing", "push", "CheckResult.seconds", "CheckResult.findings", "Recorded.check_result"]
-reason = "external-caller: tuner's library API for passes (#16); the standards' checks call missing and push, and tuner collect (#34) reads the result fields from the inbox"
-

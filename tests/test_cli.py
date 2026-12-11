@@ -37,7 +37,7 @@ LATER: Final = (
 COLLECTED: Final = (
     "agent_sessions: {} transcripts read\n"
     "runs, jobs, pulls, queue_events: skipped, not in a home\n"
-    "issue_events: skipped, not in a home\n"
+    "telemetry: 0 spans, 0 metric points\n"
 )
 
 

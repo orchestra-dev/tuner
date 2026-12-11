@@ -7,6 +7,7 @@ from home.shell import files
 from standards_runtime.collections import FrozenList
 
 from tuner.core import sessions
+from tuner.core.lines import complete
 from tuner.shell import store
 lazy from tuner.core.sessions import Transcript
 lazy from tuner.shell.sources import Sources
@@ -30,7 +31,7 @@ def _read(
     chunk = files.tail(path, start.offset)
     if isinstance(chunk, Refused):
         return 0
-    lines = sessions.complete(chunk)
+    lines = complete(chunk)
     if not lines:
         return 0
     tally = sessions.tallied(lines, counted=start.counted, home=home)

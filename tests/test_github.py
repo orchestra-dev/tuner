@@ -5,8 +5,7 @@ from typing import Final
 from home.core.github.access import Repository
 from home.core.issue.tracking import ReadFailure
 from home.shell.github.client import Client, Response
-from ordered import FrozenOrderedDict
-from standards_runtime.collections import FrozenList
+from standards_runtime.collections import FrozenList, FrozenOrderedDict
 
 from tests.support import opened, reply, scripted
 from tuner.shell import github

@@ -809,9 +809,7 @@ source = { editable = "." }
 dependencies = [
     { name = "duckdb" },
     { name = "home" },
-    { name = "ordered" },
     { name = "pydantic" },
-    { name = "pygit2" },
     { name = "standards-runtime" },
 ]
 
@@ -831,9 +829,7 @@ dev = [
 requires-dist = [
     { name = "duckdb", specifier = ">=2.0.1" },
     { name = "home", git = "https://github.com/orchestra-dev/home?rev=6e0c993350c5c9a1a83fc7ffbd07c48a182f9ce5" },
-    { name = "ordered", git = "https://github.com/JimLundin/standards?subdirectory=python%2Fordered&rev=50c01c7cfd126a11c6fa7dd800e145ad56a0385e" },
     { name = "pydantic", specifier = ">=2.13" },
-    { name = "pygit2", specifier = ">=1.21.0" },
     { name = "standards-runtime", git = "https://github.com/orchestra-dev/standards?subdirectory=packages%2Fruntime&rev=5ff72754b57c0bc431fef6917104cd60bdf7060e" },
 ]
 

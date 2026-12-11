@@ -6,7 +6,6 @@ from tuner.core.sessions import (
     Position,
     Tally,
     Transcript,
-    complete,
     description,
     moved,
     position_read,
@@ -50,11 +49,6 @@ def test_a_main_transcript_is_its_session_and_a_sub_agent_names_its_parent() -> 
     assert (
         transcript(("-home-tester", SESSION, "tool-results", "x.jsonl")) is None
     )
-
-
-def test_only_complete_lines_are_read() -> None:
-    assert complete(b'{"a":1}\n{"b":') == b'{"a":1}\n'
-    assert not complete(b'{"b":')
 
 
 def test_a_session_counts_each_message_s_usage_once_and_every_tool_call() -> (
