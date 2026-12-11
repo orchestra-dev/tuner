@@ -99,7 +99,8 @@ AGENTS: Final = """select sessions.session, sessions.repository, sessions.model,
     sum(agent.cache_read_tokens) as cache_read_tokens,
     sum(agent.cache_write_tokens) as cache_write_tokens
 from agent_spans sessions join agent_spans agent on agent.trace_id = sessions.trace_id
-where sessions.parent_span_id is null and sessions.started_at::date = $1
+where sessions.parent_span_id is null
+    and sessions.started_at::date <= $1 and sessions.ended_at::date >= $1
     and ($2::text is null
         or regexp_extract(sessions.repository, '[^/]+$') = split_part($2, '/', 2))
 group by sessions.session, sessions.repository, sessions.model,

@@ -184,7 +184,7 @@ def _agent(
 
 def _agents() -> FrozenList[Span]:
     return FrozenList((
-        _agent(None, started=_at(9), minutes=90, tokens=1000),
+        _agent(None, started=_at(23, 30, day=7), minutes=600, tokens=1000),
         _agent("a1", started=_at(9, 10), minutes=5, tokens=200, name="Explore"),
     ))
 
@@ -297,17 +297,15 @@ def test_volume_sums_the_lines_of_a_days_merges(tmp_path: Path) -> None:
     assert not _report(target, VOLUME, repo="orchestra-dev/tuner")
 
 
-def test_agents_list_a_days_sessions_with_their_sub_agents(
-    tmp_path: Path,
-) -> None:
+def test_agents_list_the_sessions_active_on_a_day(tmp_path: Path) -> None:
     target = _store(tmp_path)
     assert _report(target, AGENTS) == (
         (
             SESSION,
             "/home/tester/projects/standards",
             "claude-opus-5-5",
-            "09:00",
-            90.0,
+            "23:30",
+            600.0,
             1,
             6,
             1200,
