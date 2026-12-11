@@ -3,7 +3,7 @@ from typing import Final
 from standards_runtime.collections import FrozenList, FrozenOrderedDict
 
 VIEWS: Final = FrozenList((
-    """create or replace view runs as select trace_id, span_id, started_at, status,
+    """create or replace view github_runs as select trace_id, span_id, started_at, status,
     (attributes->>'vcs.owner.name') || '/' || (attributes->>'vcs.repository.name') as repo,
     attributes->>'cicd.pipeline.run.id' as run,
     attributes->>'cicd.pipeline.name' as workflow,
@@ -11,12 +11,12 @@ VIEWS: Final = FrozenList((
     attributes->>'cicd.pipeline.result' as result,
     attributes->>'error.type' as failed_job
 from spans where service = 'github' and attributes->>'cicd.pipeline.run.id' is not null""",
-    """create or replace view jobs as select trace_id, span_id, name, started_at, ended_at, status,
+    """create or replace view github_jobs as select trace_id, span_id, name, started_at, ended_at, status,
     epoch(ended_at - started_at) as seconds,
     coalesce((attributes->>'github.job.runner_wait_seconds')::double, 0) as wait,
     attributes->>'error.type' as failed_step
 from spans where service = 'github' and attributes->>'cicd.pipeline.task.run.id' is not null""",
-    """create or replace view pulls as select trace_id, span_id, started_at, ended_at,
+    """create or replace view github_pulls as select trace_id, span_id, started_at, ended_at,
     (attributes->>'vcs.owner.name') || '/' || (attributes->>'vcs.repository.name') as repo,
     (attributes->>'vcs.change.id')::int as pull,
     left(attributes->>'vcs.change.title', 60) as title,
@@ -24,10 +24,10 @@ from spans where service = 'github' and attributes->>'cicd.pipeline.task.run.id'
     (attributes->>'github.pull_request.additions')::int as additions,
     (attributes->>'github.pull_request.deletions')::int as deletions
 from spans where service = 'github' and name = 'pull request' and parent_span_id is null""",
-    """create or replace view queue_entries as select trace_id, parent_span_id, started_at, ended_at,
+    """create or replace view merge_queue_entries as select trace_id, parent_span_id, started_at, ended_at,
     attributes->>'github.merge_queue.outcome' as outcome
 from spans where service = 'github' and name = 'merge queue'""",
-    """create or replace view agents as select trace_id, span_id, parent_span_id, started_at, ended_at,
+    """create or replace view agent_spans as select trace_id, span_id, parent_span_id, started_at, ended_at,
     attributes->>'gen_ai.conversation.id' as session,
     attributes->>'claude_code.repository' as repository,
     attributes->>'gen_ai.request.model' as model,
@@ -43,7 +43,7 @@ RUNS: Final = """select workflow, event, count(distinct runs.trace_id) as runs,
     count(distinct runs.trace_id) filter (where runs.status = 'error') as failed,
     count(distinct runs.trace_id) filter (where result = 'cancellation') as cancelled,
     round(coalesce(sum(jobs.seconds), 0) / 60) as runner_minutes
-from runs left join jobs using (trace_id)
+from github_runs runs left join github_jobs jobs using (trace_id)
 where runs.started_at::date = $1 and ($2::text is null or repo = $2)
 group by workflow, event
 order by runs desc, workflow, event"""
@@ -55,14 +55,14 @@ GATE: Final = """select run, workflow, event, result, strftime(runs.started_at, 
     round(max(jobs.seconds)) as longest_job_seconds,
     round(max(jobs.wait)) as runner_wait_seconds,
     round(coalesce(sum(jobs.seconds), 0) / 60, 1) as runner_minutes
-from runs left join jobs using (trace_id)
+from github_runs runs left join github_jobs jobs using (trace_id)
 where runs.started_at::date = $1 and ($2::text is null or repo = $2)
 group by run, workflow, event, result, runs.started_at
 order by runs.started_at, run"""
 
 FAILURES: Final = """select workflow, event, failed_job, coalesce(jobs.failed_step, failed_job) as cause,
     count(distinct runs.trace_id) as runs
-from runs left join jobs on jobs.trace_id = runs.trace_id and jobs.status = 'error'
+from github_runs runs left join github_jobs jobs on jobs.trace_id = runs.trace_id and jobs.status = 'error'
 where runs.status = 'error' and runs.started_at::date = $1
     and ($2::text is null or repo = $2)
 group by all
@@ -74,7 +74,7 @@ LANDING: Final = """select pulls.pull, title, strftime(pulls.ended_at, '%H:%M') 
     count(queue_entries.outcome) filter (where outcome <> 'merged') as removed,
     round(coalesce(sum(epoch(queue_entries.ended_at - queue_entries.started_at)), 0) / 60, 1)
         as queue_minutes
-from pulls left join queue_entries on queue_entries.trace_id = pulls.trace_id
+from github_pulls pulls left join merge_queue_entries queue_entries on queue_entries.trace_id = pulls.trace_id
     and queue_entries.parent_span_id = pulls.span_id
 where state = 'merged' and pulls.ended_at::date = $1
     and ($2::text is null or repo = $2)
@@ -83,7 +83,7 @@ order by pulls.ended_at, pulls.pull"""
 
 VOLUME: Final = """select coalesce(pull::text, 'total') as pull, title, sum(additions) as additions,
     sum(deletions) as deletions, sum(additions) - sum(deletions) as net
-from pulls
+from github_pulls pulls
 where state = 'merged' and ended_at::date = $1 and ($2::text is null or repo = $2)
 group by grouping sets ((pull, title), ())
 having count(*) > 0
@@ -98,7 +98,7 @@ AGENTS: Final = """select sessions.session, sessions.repository, sessions.model,
     sum(agent.output_tokens) as output_tokens,
     sum(agent.cache_read_tokens) as cache_read_tokens,
     sum(agent.cache_write_tokens) as cache_write_tokens
-from agents sessions join agents agent on agent.trace_id = sessions.trace_id
+from agent_spans sessions join agent_spans agent on agent.trace_id = sessions.trace_id
 where sessions.parent_span_id is null and sessions.started_at::date = $1
     and ($2::text is null
         or regexp_extract(sessions.repository, '[^/]+$') = split_part($2, '/', 2))

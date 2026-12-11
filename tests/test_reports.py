@@ -3,6 +3,7 @@ from typing import Final
 lazy from collections.abc import Sequence
 lazy from pathlib import Path
 
+import duckdb
 from standards_runtime.collections import FrozenList
 from standards_runtime.results import Ok
 
@@ -316,3 +317,14 @@ def test_agents_list_a_days_sessions_with_their_sub_agents(
         ),
     )
     assert not _report(target, AGENTS, repo="orchestra-dev/tuner")
+
+
+def test_a_store_holding_the_old_source_tables_still_opens(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / store.STORE
+    path.parent.mkdir(parents=True)
+    with duckdb.connect(path) as old:
+        for table in ("runs", "jobs", "pulls", "agent_sessions"):
+            _ = old.execute(f"create table {table} (id int)")
+    assert not _report(opened(tmp_path), RUNS)
