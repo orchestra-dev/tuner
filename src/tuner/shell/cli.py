@@ -10,7 +10,16 @@ lazy from collections.abc import Sequence
 from standards_runtime.collections import FrozenList
 from standards_runtime.results import Err, Ok
 
-from tuner.core.command import USAGE, Asked, Collect, Query, asked, rendered
+from tuner.core.command import (
+    USAGE,
+    Asked,
+    Collect,
+    Query,
+    Report,
+    asked,
+    rendered,
+)
+from tuner.core.github import Window
 from tuner.shell import github, store, telemetry, transcripts
 from tuner.shell.sources import Sources
 lazy from tuner.shell.store import Store
@@ -26,8 +35,10 @@ TOKEN: Final = ("gh", "auth", "token")
 TOKEN_TIMEOUT: Final = 30
 
 
-def _query(target: Store, *, sql: str) -> tuple[str, int]:
-    match answer := store.query(target, sql=sql):
+def _query(
+    target: Store, *, sql: str, parameters: Sequence[object] = ()
+) -> tuple[str, int]:
+    match answer := store.query(target, sql=sql, parameters=parameters):
         case Err(error=reason):
             return f"tuner: {reason}\n", FAILED
         case Ok(value=(columns, rows)):
@@ -36,10 +47,10 @@ def _query(target: Store, *, sql: str) -> tuple[str, int]:
             assert_never(answer)
 
 
-def _collected(target: Store, *, sources: Sources) -> str:
+def _collected(target: Store, *, sources: Sources, window: Window) -> str:
     return "".join((
         transcripts.collect(target, home=sources.home),
-        github.collect(target, sources=sources),
+        github.collect(target, sources=sources, window=window),
         telemetry.collect(target, root=sources.home / telemetry.TELEMETRY),
     ))
 
@@ -48,8 +59,14 @@ def _done(target: Store, *, wanted: Asked, sources: Sources) -> tuple[str, int]:
     match wanted:
         case Query(sql=sql):
             return _query(target, sql=sql)
-        case Collect():
-            return _collected(target, sources=sources), 0
+        case Collect(window=window):
+            return _collected(target, sources=sources, window=window), 0
+        case Report(sql=sql, day=day, repo=repo):
+            return _query(
+                target,
+                sql=sql,
+                parameters=(day or sources.now.astimezone(UTC).date(), repo),
+            )
         case _:
             assert_never(wanted)
 

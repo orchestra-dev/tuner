@@ -13,7 +13,7 @@ from standards_runtime.collections import FrozenList, FrozenOrderedDict
 from standards_runtime.records import record
 
 from tuner.core import config, github
-from tuner.core.github import Jobs, Repository, Run
+from tuner.core.github import Jobs, Repository, Run, Window
 from tuner.core.telemetry import Span
 from tuner.shell import store
 lazy from tuner.shell.sources import Sources
@@ -214,17 +214,31 @@ def _unstored(target: Store, *, run: Run) -> bool:
     return github.needs_jobs(run, stored=stored)
 
 
+def _advanced(
+    target: Store, *, source: str, at: datetime, window: Window
+) -> None:
+    if not github.bounded(window):
+        store.advance(target, source=source, at=github.stamp(at))
+
+
 def _runs(
-    target: Store, *, fetch: Fetch, repo: Repository, now: datetime
+    target: Store,
+    *,
+    fetch: Fetch,
+    repo: Repository,
+    now: datetime,
+    window: Window,
 ) -> str | Failure:
     cursor = github.RUNS + github.full_name(repo)
-    after = github.since(store.position(target, source=cursor), now=now)
+    after = github.since(
+        store.position(target, source=cursor), now=now, window=window
+    )
     pages = _listed(
         fetch,
         listing=Listing(
             route=github.runs_route(repo),
             query=FrozenOrderedDict((
-                (RUNS_QUERY, f">={github.stamp(after)}"),
+                (RUNS_QUERY, github.created(after, window=window)),
             )),
             schema=github.RUNS_READ,
         ),
@@ -239,20 +253,28 @@ def _runs(
     spans = _joined(traces)
     _ = target.begin()
     store.replaced(target, spans=spans)
-    store.advance(
+    _advanced(
         target,
         source=cursor,
-        at=github.stamp(github.runs_cursor(runs, previous=after)),
+        at=github.runs_cursor(runs, previous=after),
+        window=window,
     )
     _ = target.commit()
     return f"{len(wanted)} runs, {len(spans) - len(wanted)} jobs"
 
 
 def _pulls(
-    target: Store, *, fetch: Fetch, repo: Repository, now: datetime
+    target: Store,
+    *,
+    fetch: Fetch,
+    repo: Repository,
+    now: datetime,
+    window: Window,
 ) -> str | Failure:
     cursor = github.PULLS + github.full_name(repo)
-    after = github.since(store.position(target, source=cursor), now=now)
+    after = github.since(
+        store.position(target, source=cursor), now=now, window=window
+    )
     pages = _listed(
         fetch,
         listing=Listing(
@@ -265,7 +287,9 @@ def _pulls(
     if isinstance(pages, Failure):
         return pages
     changed = github.changed(
-        FrozenList(pull for page in pages for pull in page), after=after
+        FrozenList(pull for page in pages for pull in page),
+        after=after,
+        window=window,
     )
     traces = _each(
         partial(_pull_spans, fetch=fetch, repo=repo),
@@ -276,10 +300,11 @@ def _pulls(
     spans = _joined(traces)
     _ = target.begin()
     store.replaced(target, spans=spans)
-    store.advance(
+    _advanced(
         target,
         source=cursor,
-        at=github.stamp(github.pulls_cursor(changed, previous=after)),
+        at=github.pulls_cursor(changed, previous=after),
+        window=window,
     )
     _ = target.commit()
     return f"{len(changed)} pulls, {len(spans)} spans"
@@ -290,10 +315,15 @@ def _said(outcome: str | Failure) -> str:
 
 
 def collected(
-    target: Store, *, fetch: Fetch, repo: Repository, now: datetime
+    target: Store,
+    *,
+    fetch: Fetch,
+    repo: Repository,
+    now: datetime,
+    window: Window = github.UNBOUNDED,
 ) -> str:
-    runs = _runs(target, fetch=fetch, repo=repo, now=now)
-    pulls = _pulls(target, fetch=fetch, repo=repo, now=now)
+    runs = _runs(target, fetch=fetch, repo=repo, now=now, window=window)
+    pulls = _pulls(target, fetch=fetch, repo=repo, now=now, window=window)
     return f"github {github.full_name(repo)}: {_said(runs)}, {_said(pulls)}\n"
 
 
@@ -307,7 +337,9 @@ def _configured(home: Path) -> config.Config | str:
     return config.decoded(text)
 
 
-def collect(target: Store, *, sources: Sources) -> str:
+def collect(
+    target: Store, *, sources: Sources, window: Window = github.UNBOUNDED
+) -> str:
     configured = _configured(sources.home)
     if isinstance(configured, str):
         return f"github: skipped, {configured}\n"
@@ -322,6 +354,7 @@ def collect(target: Store, *, sources: Sources) -> str:
             fetch=fetch,
             repo=github.repository_of(each),
             now=sources.now,
+            window=window,
         )
         for each in configured.repositories
     )

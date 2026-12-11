@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final
 
+from tuner.core.command import USAGE
 from tuner.shell import cli
 
 FIXTURES: Final = Path(__file__).parent / "fixtures" / "claude"
@@ -128,11 +129,26 @@ def test_a_failing_query_or_unknown_command_is_refused(tmp_path: Path) -> None:
     failed, code = _stats(tmp_path, "query", "select nothing from nowhere")
     assert code == 1
     assert failed.startswith("tuner: Catalog Error")
-    assert _stats(tmp_path, "collected") == (
-        'usage: tuner collect | tuner query "<sql>"\n',
-        2,
-    )
+    for refused in (
+        ("collected",),
+        ("collect", "--since", "2026-13-01"),
+        ("collect", "--since", "2026-12-08", "--since", "2026-12-09"),
+        ("report", "nothing"),
+        ("report", "gate", "--days", "2026-12-08"),
+    ):
+        assert _stats(tmp_path, *refused) == (f"usage: {USAGE}\n", 2)
     assert _stats(None, "collect") == ("tuner: no home folder: set HOME\n", 2)
+
+
+def test_a_report_defaults_to_the_day_of_now(tmp_path: Path) -> None:
+    home = _home(tmp_path)
+    _collected(home)
+    said, code = _stats(home, "report", "agents")
+    assert code == 0
+    assert said.startswith("session ")
+    assert len(said.splitlines()) == 1
+    dated, _ = _stats(home, "report", "agents", "--day", "2026-12-01")
+    assert len(dated.splitlines()) == 2
 
 
 def test_collect_needs_a_token_for_the_configured_repositories(

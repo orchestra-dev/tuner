@@ -10,3 +10,4 @@ mutants/
 .gate-findings.sh
 .gate.txt
 .verify.log
+.scratch/

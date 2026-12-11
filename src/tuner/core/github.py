@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from itertools import takewhile
 from json import dumps
@@ -66,6 +66,8 @@ RESULTS: Final[FrozenOrderedDict[str, str]] = FrozenOrderedDict((
 
 ERRORS: Final = FrozenOrderedSet(("failure", "error", "timeout"))
 
+LAST_SECOND: Final = timedelta(seconds=1)
+
 type Value = str | int | float | None
 
 type Attributes = Sequence[tuple[str, Value]]
@@ -76,6 +78,16 @@ type Attributes = Sequence[tuple[str, Value]]
 class Repository:
     owner: str
     name: str
+
+
+@final
+@record
+class Window:
+    since: datetime | None = None
+    until: datetime | None = None
+
+
+UNBOUNDED: Final = Window()
 
 
 @final
@@ -137,6 +149,7 @@ class Jobs:
 @record
 class Changed:
     number: int
+    created_at: datetime
     updated_at: datetime
 
 
@@ -235,11 +248,25 @@ def stamp(moment: datetime) -> str:
     return moment.astimezone(UTC).strftime(STAMP)
 
 
-def since(position: str | None, *, now: datetime) -> datetime:
+def since(position: str | None, *, now: datetime, window: Window) -> datetime:
+    if window.since is not None:
+        return window.since
     if position is not None:
         return datetime.fromisoformat(position)
     day = now.astimezone(UTC)
     return datetime(day.year, day.month, day.day, tzinfo=UTC)
+
+
+def bounded(window: Window) -> bool:
+    return window.since is not None or window.until is not None
+
+
+def created(after: datetime, *, window: Window) -> str:
+    match window.until:
+        case datetime() as until:
+            return f"{stamp(after)}..{stamp(until - LAST_SECOND)}"
+        case None:
+            return f">={stamp(after)}"
 
 
 def _identifier(*key: object, size: int) -> str:
@@ -280,8 +307,18 @@ def runs_cursor(runs: Sequence[Run], *, previous: datetime) -> datetime:
     return max((run.created_at for run in runs), default=previous)
 
 
-def changed(page: Sequence[Changed], *, after: datetime) -> FrozenList[Changed]:
-    return FrozenList(pull for pull in page if pull.updated_at >= after)
+def _within(pull: Changed, *, window: Window) -> bool:
+    return window.until is None or pull.created_at < window.until
+
+
+def changed(
+    page: Sequence[Changed], *, after: datetime, window: Window
+) -> FrozenList[Changed]:
+    return FrozenList(
+        pull
+        for pull in page
+        if pull.updated_at >= after and _within(pull, window=window)
+    )
 
 
 def reaches(page: Sequence[Changed], *, after: datetime) -> bool:

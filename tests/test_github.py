@@ -7,7 +7,7 @@ from standards_runtime.collections import FrozenList, FrozenOrderedDict
 
 from tests.support import opened
 from tuner.core.config import Config, decoded
-from tuner.core.github import Repository, has_next, repository_of
+from tuner.core.github import Repository, Window, has_next, repository_of
 from tuner.shell import github
 from tuner.shell.github import Failure, Fetch, Page
 lazy from tuner.shell.store import Store
@@ -44,6 +44,8 @@ where parent_span_id is not null and not exists (
     select 1 from spans parent
     where parent.trace_id = child.trace_id and parent.span_id = child.parent_span_id
 )"""
+
+CREATED: Final = "2026-12-06T00:00:00Z..2026-12-07T23:59:59Z"
 
 EVERYTHING: Final = "select * from spans order by span_id"
 
@@ -287,6 +289,28 @@ def test_a_repository_without_runs_since_the_cursor_is_collected(
     assert github.collected(target, fetch=quiet, repo=REPOSITORY, now=NOW) == (
         "github orchestra-dev/standards: 0 runs, 0 jobs, 0 pulls, 0 spans\n"
     )
+
+
+def test_a_window_bounds_runs_and_pulls_and_moves_no_cursor(
+    tmp_path: Path,
+) -> None:
+    target = opened(tmp_path)
+    scripted = _fetch("runs.json", 48145832898, 48148519694)
+
+    def fetch(route: str, *, query: Mapping[str, str]) -> Page | Failure:
+        created = query.get("created", CREATED)
+        if route.endswith("/actions/runs") and created != CREATED:
+            return Failure(reason=created)
+        return scripted(route, query=query)
+
+    window = Window(
+        since=datetime(2026, 12, 6, tzinfo=UTC),
+        until=datetime(2026, 12, 8, tzinfo=UTC),
+    )
+    assert github.collected(
+        target, fetch=fetch, repo=REPOSITORY, now=NOW, window=window
+    ) == ("github orchestra-dev/standards: 2 runs, 3 jobs, 0 pulls, 0 spans\n")
+    assert not _rows(target, "select * from cursors")
 
 
 def test_an_unexpected_reply_is_a_failure(tmp_path: Path) -> None:

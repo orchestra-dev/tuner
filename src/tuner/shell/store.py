@@ -7,6 +7,7 @@ import duckdb
 from standards_runtime.collections import FrozenList, FrozenOrderedSet
 from standards_runtime.results import Err, Ok, Result
 
+from tuner.core.reports import VIEWS
 from tuner.core.telemetry import (
     Batch,
     Distribution,
@@ -56,7 +57,7 @@ def opened(home: Path) -> Result[Store, str]:
         store = duckdb.connect(path)
     except duckdb.Error as error:
         return Err(error=str(error))
-    for table in (UTC, *TELEMETRY_TABLES):
+    for table in (UTC, *TELEMETRY_TABLES, *VIEWS):
         _ = store.execute(table)
     return Ok(value=store)
 
@@ -175,9 +176,11 @@ def trace(store: Store, *, trace_id: str) -> FrozenList[Span]:
     return FrozenList(span for row in rows if (span := _span(row)) is not None)
 
 
-def query(store: Store, *, sql: str) -> Result[Answer, str]:
+def query(
+    store: Store, *, sql: str, parameters: Sequence[object] = ()
+) -> Result[Answer, str]:
     try:
-        result = store.execute(sql)
+        result = store.execute(sql, parameters)
         described = result.description or ()
         rows = result.fetchall() if described else ()
     except duckdb.Error as error:
