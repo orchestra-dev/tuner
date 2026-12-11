@@ -2,16 +2,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final
 
-from home.core.refusal import Refused
-
 from tests.support import opened
 from tuner.shell import cli
 
 FIXTURES: Final = Path(__file__).parent / "fixtures" / "claude"
 
 NOW: Final = datetime(2026, 12, 8, tzinfo=UTC)
-
-NO_TOKEN: Final = Refused("no GitHub token")
 
 SESSION: Final = "00000000-0000-4000-8000-000000000001"
 
@@ -36,7 +32,7 @@ LATER: Final = (
 
 COLLECTED: Final = (
     "agent_sessions: {} transcripts read\n"
-    "runs, jobs, pulls, queue_events: skipped, not in a home\n"
+    "github: skipped, no repositories in ~/.config/tuner/config.json\n"
     "telemetry: 0 spans, 0 metric points\n"
 )
 
@@ -54,8 +50,7 @@ def _stats(home: Path | None, *arguments: str) -> tuple[str, int]:
     return cli.answered(
         arguments,
         user=str(home) if home is not None else None,
-        root=None,
-        host=NO_TOKEN,
+        token=None,
         now=NOW,
     )
 
@@ -148,3 +143,20 @@ def test_a_failing_query_or_unknown_command_is_refused(tmp_path: Path) -> None:
         2,
     )
     assert _stats(None, "collect") == ("tuner: no home folder: set HOME\n", 2)
+
+
+def test_collect_needs_a_token_for_the_configured_repositories(
+    tmp_path: Path,
+) -> None:
+    config = tmp_path / ".config" / "tuner" / "config.json"
+    config.parent.mkdir(parents=True)
+    _ = config.write_text('{"repositories": ["orchestra-dev/tuner"]}')
+    said, code = _stats(tmp_path, "collect")
+    assert code == 0
+    assert "github: skipped, no token from gh auth token\n" in said
+    _ = config.write_text('{"repositories": 7}')
+    refused, _ = _stats(tmp_path, "collect")
+    assert (
+        "github: skipped, .config/tuner/config.json: 1 validation error"
+        in refused
+    )

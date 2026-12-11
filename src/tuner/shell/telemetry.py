@@ -4,9 +4,8 @@ from typing import Final
 from standards_runtime.collections import FrozenList
 
 from tuner.core import otlp
-from tuner.core.lines import complete
 from tuner.core.telemetry import Batch
-from tuner.shell import store
+from tuner.shell import files, store
 lazy from tuner.shell.store import Store
 
 TELEMETRY: Final = Path(".local", "share", "telemetry")
@@ -16,18 +15,9 @@ SOURCE: Final = "telemetry:"
 NOTHING: Final = Batch(spans=FrozenList(), points=FrozenList())
 
 
-def _tail(path: Path, *, offset: int) -> bytes:
-    try:
-        with path.open("rb") as stream:
-            _ = stream.seek(offset)
-            return complete(stream.read())
-    except OSError:
-        return b""
-
-
 def _read(target: Store, *, path: Path, cursor: str) -> Batch:
     offset = int(store.position(target, source=cursor) or 0)
-    lines = _tail(path, offset=offset)
+    lines = files.tail(path, offset=offset)
     if not lines:
         return NOTHING
     read = otlp.batch(lines, service=path.parent.name)

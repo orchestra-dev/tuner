@@ -2,13 +2,11 @@ import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from time import sleep, time
+from subprocess import CalledProcessError, SubprocessError, run
+from time import time
 from typing import Final, assert_never
 lazy from collections.abc import Sequence
 
-from home.core.refusal import Refused
-from home.shell import files
-from home.shell.github.client import Host, host_of
 from standards_runtime.collections import FrozenList
 from standards_runtime.results import Err, Ok
 
@@ -22,6 +20,10 @@ FAILED: Final = 1
 USAGE_EXIT: Final = 2
 
 NO_HOME: Final = "tuner: no home folder: set HOME\n"
+
+TOKEN: Final = ("gh", "auth", "token")
+
+TOKEN_TIMEOUT: Final = 30
 
 
 def _query(target: Store, *, sql: str) -> tuple[str, int]:
@@ -56,8 +58,7 @@ def answered(
     arguments: Sequence[str],
     *,
     user: str | None,
-    root: Path | None,
-    host: Host | Refused,
+    token: str | None,
     now: datetime,
 ) -> tuple[str, int]:
     if user is None:
@@ -74,10 +75,24 @@ def answered(
                 return _done(
                     target,
                     wanted=wanted,
-                    sources=Sources(home=home, root=root, host=host, now=now),
+                    sources=Sources(home=home, token=token, now=now),
                 )
         case _:
             assert_never(opened)
+
+
+def _token() -> str | None:
+    try:
+        done = run(
+            TOKEN,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=TOKEN_TIMEOUT,
+        )
+    except OSError, CalledProcessError, SubprocessError:
+        return None
+    return done.stdout.strip() or None
 
 
 def main() -> int:
@@ -85,8 +100,7 @@ def main() -> int:
     text, code = answered(
         FrozenList(sys.argv[1:]),
         user=variables.get("HOME", variables.get("USERPROFILE")),
-        root=files.root_from(Path.cwd().resolve()),
-        host=host_of(variables, sleep),
+        token=_token(),
         now=datetime.fromtimestamp(time(), UTC),
     )
     _ = sys.stdout.write(text)

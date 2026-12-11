@@ -23,6 +23,7 @@ from tuner.core.telemetry import (
     NumberKind,
     Span,
     StatusCode,
+    json_object,
 )
 
 CAMEL: Final = ConfigDict(alias_generator=to_camel)
@@ -200,10 +201,6 @@ def _number(value: float) -> str:
     return dumps(value) if isfinite(value) else "null"
 
 
-def _object(pairs: Sequence[tuple[str, str]]) -> str:
-    return "{" + ",".join(f"{dumps(key)}:{text}" for key, text in pairs) + "}"
-
-
 def _array(texts: Sequence[str]) -> str:
     return "[" + ",".join(texts) + "]"
 
@@ -236,7 +233,7 @@ def _pairs(attributes: Sequence[KeyValue]) -> FrozenList[tuple[str, str]]:
 
 
 def _attributes(attributes: Sequence[KeyValue]) -> str:
-    return _object(_pairs(attributes))
+    return json_object(_pairs(attributes))
 
 
 def _moment(nanoseconds: int) -> datetime:
@@ -319,7 +316,7 @@ def _numbers(
 
 
 def _distribution(point: HistogramPoint) -> str:
-    return _object((
+    return json_object((
         ("count", dumps(point.count)),
         ("bucket_counts", _array(FrozenList(map(dumps, point.bucket_counts)))),
         (
@@ -340,7 +337,7 @@ def _histograms(
             name=name,
             total=point.total,
             occurred_at=_moment(point.time_unix_nano),
-            attributes=_object((
+            attributes=json_object((
                 *_pairs(point.attributes),
                 (HISTOGRAM, _distribution(point)),
             )),

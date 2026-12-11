@@ -1,5 +1,7 @@
 from datetime import datetime
+from json import dumps
 from typing import Literal, final
+lazy from collections.abc import Sequence
 
 from standards_runtime.collections import FrozenList
 from standards_runtime.records import record
@@ -52,3 +54,7 @@ type MetricPoint = Measurement | Distribution
 class Batch:
     spans: FrozenList[Span]
     points: FrozenList[MetricPoint]
+
+
+def json_object(pairs: Sequence[tuple[str, str]]) -> str:
+    return "{" + ",".join(f"{dumps(key)}:{text}" for key, text in pairs) + "}"

@@ -6,10 +6,25 @@
    "run_id": 48145832898,
    "name": "gate / parts",
    "status": "completed",
-   "conclusion": "success",
+   "conclusion": "failure",
    "created_at": "2026-12-08T19:45:36Z",
    "started_at": "2026-12-08T19:46:23Z",
-   "completed_at": "2026-12-08T19:46:34Z"
+   "completed_at": "2026-12-08T19:46:34Z",
+   "html_url": "https://github.com/orchestra-dev/standards/actions/runs/48145832898/job/147759419156",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run checks",
+     "conclusion": "failure"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
   },
   {
    "id": 147759422268,
@@ -19,7 +34,14 @@
    "conclusion": "skipped",
    "created_at": "2026-12-08T19:45:36Z",
    "started_at": "2026-12-08T19:45:36Z",
-   "completed_at": "2026-12-08T19:45:36Z"
+   "completed_at": "2026-12-08T19:45:36Z",
+   "html_url": "https://github.com/orchestra-dev/standards/actions/runs/48145832898/job/147759422268",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "skipped"
+    }
+   ]
   }
  ]
 }

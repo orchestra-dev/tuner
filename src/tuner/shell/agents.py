@@ -2,13 +2,10 @@ from itertools import chain
 from pathlib import Path
 from typing import Final
 
-from home.core.refusal import Refused
-from home.shell import files
 from standards_runtime.collections import FrozenList
 
 from tuner.core import sessions
-from tuner.core.lines import complete
-from tuner.shell import store
+from tuner.shell import files, store
 lazy from tuner.core.sessions import Transcript
 lazy from tuner.shell.sources import Sources
 lazy from tuner.shell.store import Store
@@ -19,19 +16,17 @@ PATTERNS: Final = ("*/*.jsonl", "*/*/subagents/*.jsonl")
 
 
 def _meta(path: Path) -> bytes | None:
-    meta = path.with_suffix(".meta.json")
-    read = files.tail(meta, 0) if meta.is_file() else None
-    return None if isinstance(read, Refused) else read
+    try:
+        return path.with_suffix(".meta.json").read_bytes()
+    except OSError:
+        return None
 
 
 def _read(
     target: Store, *, path: Path, found: Transcript, cursor: str, home: Path
 ) -> int:
     start = sessions.position_read(store.position(target, source=cursor))
-    chunk = files.tail(path, start.offset)
-    if isinstance(chunk, Refused):
-        return 0
-    lines = complete(chunk)
+    lines = files.tail(path, offset=start.offset)
     if not lines:
         return 0
     tally = sessions.tallied(lines, counted=start.counted, home=home)

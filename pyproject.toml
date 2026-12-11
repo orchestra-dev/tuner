@@ -6,7 +6,6 @@ readme = "README.md"
 requires-python = ">=3.15"
 dependencies = [
     "duckdb>=2.0.1",
-    "home",
     "pydantic>=2.13",
     "standards-runtime",
 ]
@@ -29,7 +28,6 @@ dev = [
 required-version = ">=0.13"
 
 [tool.uv.sources]
-home = { git = "https://github.com/orchestra-dev/home", rev = "6e0c993350c5c9a1a83fc7ffbd07c48a182f9ce5" }
 standards-runtime = { git = "https://github.com/orchestra-dev/standards", subdirectory = "packages/runtime", rev = "5ff72754b57c0bc431fef6917104cd60bdf7060e" }
 
 [tool.importlinter]

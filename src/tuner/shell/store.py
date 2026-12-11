@@ -1,8 +1,10 @@
+from datetime import datetime
 from pathlib import Path
 from typing import Final, assert_never
+lazy from collections.abc import Sequence
 
 import duckdb
-from standards_runtime.collections import FrozenList
+from standards_runtime.collections import FrozenList, FrozenOrderedSet
 from standards_runtime.results import Err, Ok, Result
 
 from tuner.core.telemetry import (
@@ -21,13 +23,6 @@ TELEMETRY_TABLES: Final = FrozenList((
     "create table if not exists cursors (source text primary key, position text)",
 ))
 
-GITHUB_TABLES: Final = FrozenList((
-    "create table if not exists runs (repo text, run_id bigint primary key, workflow text, event text, head_branch text, head_sha text, pr int, created_at timestamptz, started_at timestamptz, completed_at timestamptz, conclusion text)",
-    "create table if not exists jobs (repo text, job_id bigint primary key, run_id bigint, name text, created_at timestamptz, started_at timestamptz, completed_at timestamptz, conclusion text)",
-    "create table if not exists pulls (repo text, number int, title text, base text, head text, created_at timestamptz, merged_at timestamptz, closed_at timestamptz, additions int, deletions int, primary key (repo, number))",
-    "create table if not exists queue_events (repo text, pr int, event text, occurred_at timestamptz, reason text)",
-))
-
 TRANSCRIPT_TABLES: Final = FrozenList((
     "create table if not exists agent_sessions (session_id text primary key, parent_session text, project text, description text, started_at timestamptz, ended_at timestamptz, tool_calls int, input_tokens bigint, output_tokens bigint, cache_read_tokens bigint)",
 ))
@@ -39,6 +34,12 @@ CURSOR_READ: Final = "select position from cursors where source = ?"
 CURSOR_WRITE: Final = "insert or replace into cursors values (?, ?)"
 
 SPAN_ADD: Final = "insert into spans values (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+
+TRACE_DROP: Final = "delete from spans where trace_id = ?"
+
+SPAN_ENDED: Final = (
+    "select ended_at from spans where trace_id = ? and span_id = ?"
+)
 
 HISTOGRAM: Final = "histogram"
 
@@ -56,7 +57,7 @@ def opened(home: Path) -> Result[Store, str]:
         store = duckdb.connect(path)
     except duckdb.Error as error:
         return Err(error=str(error))
-    for table in (UTC, *TELEMETRY_TABLES, *GITHUB_TABLES, *TRANSCRIPT_TABLES):
+    for table in (UTC, *TELEMETRY_TABLES, *TRANSCRIPT_TABLES):
         _ = store.execute(table)
     return Ok(value=store)
 
@@ -116,6 +117,22 @@ def add(store: Store, *, batch: Batch) -> None:
         _ = store.executemany(
             POINT_ADD, FrozenList(map(_point_row, batch.points))
         )
+
+
+def replaced(store: Store, *, spans: Sequence[Span]) -> None:
+    if traces := FrozenOrderedSet(span.trace_id for span in spans):
+        _ = store.executemany(
+            TRACE_DROP, FrozenList((trace,) for trace in traces)
+        )
+    add(store, batch=Batch(spans=FrozenList(spans), points=FrozenList()))
+
+
+def ended(store: Store, *, trace_id: str, span_id: str) -> datetime | None:
+    match store.execute(SPAN_ENDED, (trace_id, span_id)).fetchone():
+        case (datetime() as at,):
+            return at
+        case _:
+            return None
 
 
 def query(store: Store, *, sql: str) -> Result[Answer, str]:
