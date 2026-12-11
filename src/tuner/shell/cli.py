@@ -11,7 +11,7 @@ from standards_runtime.collections import FrozenList
 from standards_runtime.results import Err, Ok
 
 from tuner.core.command import USAGE, Asked, Collect, Query, asked, rendered
-from tuner.shell import agents, github, store, telemetry
+from tuner.shell import github, store, telemetry, transcripts
 from tuner.shell.sources import Sources
 lazy from tuner.shell.store import Store
 
@@ -38,7 +38,7 @@ def _query(target: Store, *, sql: str) -> tuple[str, int]:
 
 def _collected(target: Store, *, sources: Sources) -> str:
     return "".join((
-        agents.collect(target, sources=sources),
+        transcripts.collect(target, home=sources.home),
         github.collect(target, sources=sources),
         telemetry.collect(target, root=sources.home / telemetry.TELEMETRY),
     ))

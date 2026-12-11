@@ -2,7 +2,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final
 
-from tests.support import opened
 from tuner.shell import cli
 
 FIXTURES: Final = Path(__file__).parent / "fixtures" / "claude"
@@ -12,14 +11,20 @@ NOW: Final = datetime(2026, 12, 8, tzinfo=UTC)
 SESSION: Final = "00000000-0000-4000-8000-000000000001"
 
 SESSIONS: Final = (
-    "select session_id, parent_session, project, description, started_at,"
-    " ended_at, tool_calls, input_tokens, output_tokens, cache_read_tokens"
-    " from agent_sessions order by started_at"
+    "select name, parent_span_id is null, started_at, ended_at,"
+    " attributes->>'claude_code.repository',"
+    " attributes->>'claude_code.tool_calls',"
+    " attributes->>'gen_ai.usage.input_tokens',"
+    " attributes->>'gen_ai.usage.output_tokens'"
+    " from spans order by started_at"
 )
 
+SPANS: Final = "select * from spans order by span_id"
+
 MAIN_SESSION: Final = (
-    "select project, ended_at, tool_calls, input_tokens from agent_sessions"
-    " where parent_session is null"
+    "select ended_at, attributes->>'claude_code.tool_calls',"
+    " attributes->>'gen_ai.usage.input_tokens'"
+    " from spans where parent_span_id is null"
 )
 
 LATER: Final = (
@@ -31,7 +36,7 @@ LATER: Final = (
 
 
 COLLECTED: Final = (
-    "agent_sessions: {} transcripts read\n"
+    "claude-code: {} transcripts read\n"
     "github: skipped, no repositories in ~/.config/tuner/config.json\n"
     "telemetry: 0 spans, 0 metric points\n"
 )
@@ -60,19 +65,22 @@ def _collected(home: Path) -> None:
     assert code == 0
 
 
-def test_collect_adds_each_session_and_sub_agent_and_query_prints_them(
+def test_collect_adds_a_span_per_session_and_sub_agent_and_again_nothing(
     tmp_path: Path,
 ) -> None:
     home = _home(tmp_path)
     assert _stats(home, "collect") == (COLLECTED.format(2), 0)
+    spans = _stats(home, "query", SPANS)
     assert _stats(home, "query", SESSIONS) == (
         (
-            "session_id                            parent_session                        project                     description      started_at                 ended_at                   tool_calls  input_tokens  output_tokens  cache_read_tokens\n"
-            f"{SESSION}                                        /home/tester/projects/demo                   2026-12-01 10:00:00+00:00  2026-12-01 10:01:00+00:00  1           15            27             100\n"
-            f"a0000000000000001                     {SESSION}  /home/tester/projects/demo  Find the config  2026-12-01 10:00:10+00:00  2026-12-01 10:00:13+00:00  2           2             4              50\n"
+            "name                  (parent_span_id IS NULL)  started_at                 ended_at                   (attributes ->> 'claude_code.repository')  (attributes ->> 'claude_code.tool_calls')  (attributes ->> 'gen_ai.usage.input_tokens')  (attributes ->> 'gen_ai.usage.output_tokens')\n"
+            "invoke_agent          True                      2026-12-01 10:00:00+00:00  2026-12-01 10:01:00+00:00  /home/tester/projects/demo                 1                                          118                                           27\n"
+            "invoke_agent Explore  False                     2026-12-01 10:00:10+00:00  2026-12-01 10:00:13+00:00  /home/tester/projects/demo                 2                                          52                                            4\n"
         ),
         0,
     )
+    assert _stats(home, "collect") == (COLLECTED.format(0), 0)
+    assert _stats(home, "query", SPANS) == spans
 
 
 def test_collect_reads_on_from_its_cursor_and_leaves_a_partial_line(
@@ -89,8 +97,8 @@ def test_collect_reads_on_from_its_cursor_and_leaves_a_partial_line(
     _collected(home)
     assert _stats(home, "query", MAIN_SESSION) == (
         (
-            "project                     ended_at                   tool_calls  input_tokens\n"
-            "/home/tester/projects/demo  2026-12-01 11:00:00+00:00  2           16\n"
+            "ended_at                   (attributes ->> 'claude_code.tool_calls')  (attributes ->> 'gen_ai.usage.input_tokens')\n"
+            "2026-12-01 11:00:00+00:00  2                                          119\n"
         ),
         0,
     )
@@ -109,29 +117,11 @@ def test_a_message_read_in_part_counts_its_usage_once(tmp_path: Path) -> None:
     _collected(home)
     assert _stats(home, "query", MAIN_SESSION) == (
         (
-            "project                     ended_at                   tool_calls  input_tokens\n"
-            "/home/tester/projects/demo  2026-12-01 10:01:00+00:00  1           15\n"
+            "ended_at                   (attributes ->> 'claude_code.tool_calls')  (attributes ->> 'gen_ai.usage.input_tokens')\n"
+            "2026-12-01 10:01:00+00:00  1                                          118\n"
         ),
         0,
     )
-
-
-def test_collect_moves_a_worktree_session_to_its_repository(
-    tmp_path: Path,
-) -> None:
-    home = _home(tmp_path)
-    worktree = home / "projects" / "demo" / ".claude" / "worktrees" / "one"
-    with opened(home) as held:
-        _ = held.execute(
-            "insert into agent_sessions (session_id, project) values (?, ?)",
-            ("old", str(worktree / "src")),
-        )
-    _collected(home)
-    assert _stats(
-        home,
-        "query",
-        "select project from agent_sessions where session_id = 'old'",
-    ) == (f"project\n{home / 'projects' / 'demo'}\n", 0)
 
 
 def test_a_failing_query_or_unknown_command_is_refused(tmp_path: Path) -> None:

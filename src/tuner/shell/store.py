@@ -13,6 +13,7 @@ from tuner.core.telemetry import (
     Measurement,
     MetricPoint,
     Span,
+    StatusCode,
 )
 
 STORE: Final = Path(".local", "share", "tuner", "stats.duckdb")
@@ -21,10 +22,6 @@ TELEMETRY_TABLES: Final = FrozenList((
     "create table if not exists spans (trace_id text, span_id text, parent_span_id text, service text, name text, started_at timestamptz, ended_at timestamptz, status text, attributes json)",
     "create table if not exists metric_points (service text, name text, kind text, value double, occurred_at timestamptz, attributes json)",
     "create table if not exists cursors (source text primary key, position text)",
-))
-
-TRANSCRIPT_TABLES: Final = FrozenList((
-    "create table if not exists agent_sessions (session_id text primary key, parent_session text, project text, description text, started_at timestamptz, ended_at timestamptz, tool_calls int, input_tokens bigint, output_tokens bigint, cache_read_tokens bigint)",
 ))
 
 UTC: Final = "set TimeZone = 'UTC'"
@@ -40,6 +37,8 @@ TRACE_DROP: Final = "delete from spans where trace_id = ?"
 SPAN_ENDED: Final = (
     "select ended_at from spans where trace_id = ? and span_id = ?"
 )
+
+TRACE_READ: Final = "select * from spans where trace_id = ?"
 
 HISTOGRAM: Final = "histogram"
 
@@ -57,7 +56,7 @@ def opened(home: Path) -> Result[Store, str]:
         store = duckdb.connect(path)
     except duckdb.Error as error:
         return Err(error=str(error))
-    for table in (UTC, *TELEMETRY_TABLES, *TRANSCRIPT_TABLES):
+    for table in (UTC, *TELEMETRY_TABLES):
         _ = store.execute(table)
     return Ok(value=store)
 
@@ -133,6 +132,47 @@ def ended(store: Store, *, trace_id: str, span_id: str) -> datetime | None:
             return at
         case _:
             return None
+
+
+def _status(text: str) -> StatusCode | None:
+    match text:
+        case "unset" | "ok" | "error":
+            return text
+        case _:
+            return None
+
+
+def _span(row: Sequence[object]) -> Span | None:
+    match row:
+        case (
+            str() as trace_id,
+            str() as span_id,
+            str() | None as parent_span_id,
+            str() as service,
+            str() as name,
+            datetime() as started_at,
+            datetime() as ended_at,
+            str() as status,
+            str() as attributes,
+        ) if (code := _status(status)) is not None:
+            return Span(
+                trace_id=trace_id,
+                span_id=span_id,
+                parent_span_id=parent_span_id,
+                service=service,
+                name=name,
+                started_at=started_at,
+                ended_at=ended_at,
+                status=code,
+                attributes=attributes,
+            )
+        case _:
+            return None
+
+
+def trace(store: Store, *, trace_id: str) -> FrozenList[Span]:
+    rows = store.execute(TRACE_READ, (trace_id,)).fetchall()
+    return FrozenList(span for row in rows if (span := _span(row)) is not None)
 
 
 def query(store: Store, *, sql: str) -> Result[Answer, str]:
