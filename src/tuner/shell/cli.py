@@ -22,7 +22,7 @@ from tuner.core.command import (
 from tuner.core.github import Window
 from tuner.shell import github, store, telemetry, transcripts
 from tuner.shell.sources import Sources
-lazy from tuner.shell.store import Store
+lazy from tuner.shell.store import Answer, Store
 
 FAILED: Final = 1
 
@@ -35,16 +35,20 @@ TOKEN: Final = ("gh", "auth", "token")
 TOKEN_TIMEOUT: Final = 30
 
 
+def _shown(answer: Answer) -> tuple[str, int]:
+    columns, rows = answer
+    return rendered(columns, rows=rows), 0
+
+
+def _failed(reason: str) -> tuple[str, int]:
+    return f"tuner: {reason}\n", FAILED
+
+
 def _query(
     target: Store, *, sql: str, parameters: Sequence[object] = ()
 ) -> tuple[str, int]:
-    match answer := store.query(target, sql=sql, parameters=parameters):
-        case Err(error=reason):
-            return f"tuner: {reason}\n", FAILED
-        case Ok(value=(columns, rows)):
-            return rendered(columns, rows=rows), 0
-        case _:
-            assert_never(answer)
+    answer = store.query(target, sql=sql, parameters=parameters)
+    return (answer >> _shown | _failed).merged().value
 
 
 def _collected(target: Store, *, sources: Sources, window: Window) -> str:
@@ -86,7 +90,7 @@ def answered(
     home = Path(user)
     match opened := store.opened(home):
         case Err(error=reason):
-            return f"tuner: {reason}\n", FAILED
+            return _failed(reason)
         case Ok(value=connection):
             with connection as target:
                 return _done(
