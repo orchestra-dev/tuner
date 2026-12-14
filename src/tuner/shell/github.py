@@ -251,15 +251,14 @@ def _runs(
     if failure := _failed(traces):
         return failure
     spans = _joined(traces)
-    _ = target.begin()
-    store.replaced(target, spans=spans)
-    _advanced(
-        target,
-        source=cursor,
-        at=github.runs_cursor(runs, previous=after),
-        window=window,
-    )
-    _ = target.commit()
+    with store.transaction(target):
+        store.replaced(target, spans=spans)
+        _advanced(
+            target,
+            source=cursor,
+            at=github.runs_cursor(runs, previous=after),
+            window=window,
+        )
     return f"{len(wanted)} runs, {len(spans) - len(wanted)} jobs"
 
 
@@ -298,15 +297,14 @@ def _pulls(
     if failure := _failed(traces):
         return failure
     spans = _joined(traces)
-    _ = target.begin()
-    store.replaced(target, spans=spans)
-    _advanced(
-        target,
-        source=cursor,
-        at=github.pulls_cursor(changed, previous=after),
-        window=window,
-    )
-    _ = target.commit()
+    with store.transaction(target):
+        store.replaced(target, spans=spans)
+        _advanced(
+            target,
+            source=cursor,
+            at=github.pulls_cursor(changed, previous=after),
+            window=window,
+        )
     return f"{len(changed)} pulls, {len(spans)} spans"
 
 

@@ -78,31 +78,34 @@ def _grown(
 def _session(
     target: Store, *, session: str, found: Sequence[Found], home: Path
 ) -> int:
-    reads = FrozenList(
-        read for each in found if (read := _read(target, found=each)).lines
-    )
-    if not reads:
-        return 0
-    _ = target.begin()
-    held = FrozenOrderedDict(
-        (span.span_id, span)
-        for span in store.trace(target, trace_id=transcripts.trace_id(session))
-    )
-    grown = FrozenList(
-        span
-        for read in reads
-        if (span := _grown(target, read=read, held=held, home=home)) is not None
-    )
-    if grown:
-        store.replaced(
-            target,
-            spans=FrozenList(
-                FrozenOrderedDict(
-                    (span.span_id, span) for span in (*held.values(), *grown)
-                ).values()
-            ),
+    with store.transaction(target):
+        reads = FrozenList(
+            read for each in found if (read := _read(target, found=each)).lines
         )
-    _ = target.commit()
+        if not reads:
+            return 0
+        held = FrozenOrderedDict(
+            (span.span_id, span)
+            for span in store.trace(
+                target, trace_id=transcripts.trace_id(session)
+            )
+        )
+        grown = FrozenList(
+            span
+            for read in reads
+            if (span := _grown(target, read=read, held=held, home=home))
+            is not None
+        )
+        if grown:
+            store.replaced(
+                target,
+                spans=FrozenList(
+                    FrozenOrderedDict(
+                        (span.span_id, span)
+                        for span in (*held.values(), *grown)
+                    ).values()
+                ),
+            )
     return len(grown)
 
 

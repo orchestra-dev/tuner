@@ -1,7 +1,10 @@
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Final, assert_never
-lazy from collections.abc import Sequence
+from threading import RLock
+from typing import Final, assert_never, final
+lazy from collections.abc import Generator, Sequence
+lazy from types import TracebackType
 
 import duckdb
 from std.collections import FrozenList, FrozenOrderedSet
@@ -45,7 +48,42 @@ HISTOGRAM: Final = "histogram"
 
 POINT_ADD: Final = "insert into metric_points values (?, ?, ?, ?, ?, ?)"
 
-type Store = duckdb.DuckDBPyConnection
+
+@final
+class Store:
+    def __init__(self, connection: duckdb.DuckDBPyConnection) -> None:
+        self._connection: Final = connection
+        self._lock: Final = RLock()
+
+    @contextmanager
+    def connection(self) -> Generator[duckdb.DuckDBPyConnection]:
+        with self._lock:
+            yield self._connection
+
+    def __enter__(self) -> Store:
+        return self
+
+    def __exit__(
+        self,
+        _kind: type[BaseException] | None,
+        _raised: BaseException | None,
+        _trace: TracebackType | None,
+    ) -> None:
+        with self.connection() as connection:
+            connection.close()
+
+
+@contextmanager
+def transaction(target: Store) -> Generator[None]:
+    with target.connection() as connection:
+        _ = connection.begin()
+        try:
+            yield
+            _ = connection.commit()
+        except BaseException:
+            _ = connection.rollback()
+            raise
+
 
 type Answer = tuple[FrozenList[str], FrozenList[FrozenList[object]]]
 
@@ -59,19 +97,21 @@ def opened(home: Path) -> Result[Store, str]:
         return Err(str(error))
     for table in (UTC, *TELEMETRY_TABLES, *VIEWS):
         _ = store.execute(table)
-    return Ok(store)
+    return Ok(Store(store))
 
 
 def position(store: Store, *, source: str) -> str | None:
-    match store.execute(CURSOR_READ, (source,)).fetchone():
-        case (str() as at,):
-            return at
-        case _:
-            return None
+    with store.connection() as connection:
+        match connection.execute(CURSOR_READ, (source,)).fetchone():
+            case (str() as at,):
+                return at
+            case _:
+                return None
 
 
 def advance(store: Store, *, source: str, at: str) -> None:
-    _ = store.execute(CURSOR_WRITE, (source, at))
+    with store.connection() as connection:
+        _ = connection.execute(CURSOR_WRITE, (source, at))
 
 
 def _span_row(span: Span) -> FrozenList[object]:
@@ -111,28 +151,33 @@ def _point_row(point: MetricPoint) -> FrozenList[object]:
 
 
 def add(store: Store, *, batch: Batch) -> None:
-    if batch.spans:
-        _ = store.executemany(SPAN_ADD, FrozenList(map(_span_row, batch.spans)))
-    if batch.points:
-        _ = store.executemany(
-            POINT_ADD, FrozenList(map(_point_row, batch.points))
-        )
+    with store.connection() as connection:
+        if batch.spans:
+            _ = connection.executemany(
+                SPAN_ADD, FrozenList(map(_span_row, batch.spans))
+            )
+        if batch.points:
+            _ = connection.executemany(
+                POINT_ADD, FrozenList(map(_point_row, batch.points))
+            )
 
 
 def replaced(store: Store, *, spans: Sequence[Span]) -> None:
-    if traces := FrozenOrderedSet(span.trace_id for span in spans):
-        _ = store.executemany(
-            TRACE_DROP, FrozenList((trace,) for trace in traces)
-        )
-    add(store, batch=Batch(spans=FrozenList(spans), points=FrozenList()))
+    with store.connection() as connection:
+        if traces := FrozenOrderedSet(span.trace_id for span in spans):
+            _ = connection.executemany(
+                TRACE_DROP, FrozenList((trace,) for trace in traces)
+            )
+        add(store, batch=Batch(spans=FrozenList(spans), points=FrozenList()))
 
 
 def ended(store: Store, *, trace_id: str, span_id: str) -> datetime | None:
-    match store.execute(SPAN_ENDED, (trace_id, span_id)).fetchone():
-        case (datetime() as at,):
-            return at
-        case _:
-            return None
+    with store.connection() as connection:
+        match connection.execute(SPAN_ENDED, (trace_id, span_id)).fetchone():
+            case (datetime() as at,):
+                return at
+            case _:
+                return None
 
 
 def _status(text: str) -> StatusCode | None:
@@ -172,20 +217,24 @@ def _span(row: Sequence[object]) -> Span | None:
 
 
 def trace(store: Store, *, trace_id: str) -> FrozenList[Span]:
-    rows = store.execute(TRACE_READ, (trace_id,)).fetchall()
-    return FrozenList(span for row in rows if (span := _span(row)) is not None)
+    with store.connection() as connection:
+        rows = connection.execute(TRACE_READ, (trace_id,)).fetchall()
+        return FrozenList(
+            span for row in rows if (span := _span(row)) is not None
+        )
 
 
 def query(
     store: Store, *, sql: str, parameters: Sequence[object] = ()
 ) -> Result[Answer, str]:
-    try:
-        result = store.execute(sql, parameters)
-        described = result.description or ()
-        rows = result.fetchall() if described else ()
-    except duckdb.Error as error:
-        return Err(str(error))
-    return Ok((
-        FrozenList(column for column, *_ in described),
-        FrozenList(FrozenList(row) for row in rows),
-    ))
+    with store.connection() as connection:
+        try:
+            result = connection.execute(sql, parameters)
+            described = result.description or ()
+            rows = result.fetchall() if described else ()
+        except duckdb.Error as error:
+            return Err(str(error))
+        return Ok((
+            FrozenList(column for column, *_ in described),
+            FrozenList(FrozenList(row) for row in rows),
+        ))

@@ -1,8 +1,12 @@
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Final
 
+import duckdb
+import pytest
 from std.collections import FrozenList
 from std.result import Ok
+from std.runtime import run
 
 from tests.support import opened
 from tuner.shell import store, telemetry
@@ -191,3 +195,91 @@ def test_a_line_that_is_no_export_request_is_passed_over(
     assert _rows(target, "select source, position from cursors") == (
         ("telemetry:home/broken.jsonl", "20"),
     )
+
+
+def test_constructing_ingestion_does_not_change_the_store(
+    tmp_path: Path,
+) -> None:
+    target = opened(tmp_path)
+    root = _root(tmp_path)
+    pending = telemetry.ingest(root / TRACES, root=root, target=target)
+    assert (
+        store.position(target, source="telemetry:standards/traces.jsonl")
+        is None
+    )
+    assert _rows(target, "select count(*) from spans") == ((0,),)
+    assert len(run(pending).value.spans) == 5
+
+
+def test_cursor_failure_rolls_back_the_batch_and_allows_retry(
+    tmp_path: Path,
+) -> None:
+    target = opened(tmp_path)
+    root = _root(tmp_path)
+    with target.connection() as connection:
+        _ = connection.execute("drop table cursors")
+        _ = connection.execute(
+            "create table cursors (source text primary key, position text check (position = '0'))"
+        )
+
+    with pytest.raises(
+        duckdb.ConstraintException, match="CHECK constraint failed"
+    ):
+        _ = run(telemetry.ingest(root / TRACES, root=root, target=target))
+
+    assert (
+        store.position(target, source="telemetry:standards/traces.jsonl")
+        is None
+    )
+    assert _rows(target, "select count(*) from spans") == ((0,),)
+    with target.connection() as connection:
+        _ = connection.execute("drop table cursors")
+        _ = connection.execute(
+            "create table cursors (source text primary key, position text)"
+        )
+    assert (
+        len(
+            run(
+                telemetry.ingest(root / TRACES, root=root, target=target)
+            ).value.spans
+        )
+        == 5
+    )
+
+
+def test_two_ingestions_on_one_connection_do_not_import_the_same_batch(
+    tmp_path: Path,
+) -> None:
+    target = opened(tmp_path)
+    root = _root(tmp_path)
+
+    proceed = Future[None]()
+
+    def collected(ready: Future[None]) -> str:
+        ready.set_result(None)
+        proceed.result(timeout=5)
+        return telemetry.collect(target, root=root)
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        left_ready, right_ready = Future[None](), Future[None]()
+        left = workers.submit(collected, left_ready)
+        right = workers.submit(collected, right_ready)
+        try:
+            left_ready.result(timeout=5)
+            right_ready.result(timeout=5)
+        finally:
+            proceed.set_result(None)
+        reports = (left.result(), right.result())
+
+    assert _rows(
+        target,
+        "select (select count(*) from spans), (select count(*) from metric_points)",
+    ) == ((5, 4),)
+    counts = FrozenList(
+        (int(spans), int(points))
+        for _, spans, _, points, _, _ in map(str.split, reports)
+    )
+    assert (
+        sum(spans for spans, _ in counts),
+        sum(points for _, points in counts),
+    ) == (5, 4)

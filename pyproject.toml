@@ -28,7 +28,7 @@ dev = [
 required-version = ">=0.13"
 
 [tool.uv.sources]
-std = { git = "https://github.com/orchestra-dev/std", rev = "c6ed1af728b1f27ce5134b2aad4a22eb9a0004ae" }
+std = { git = "https://github.com/orchestra-dev/std", rev = "fd1dcc9fb05d76a685659410566262a4f54f47b7" }
 
 [tool.importlinter]
 root_package = "tuner"

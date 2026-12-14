@@ -8,7 +8,7 @@ from typing import Final, assert_never
 lazy from collections.abc import Sequence
 
 from std.collections import FrozenList
-from std.result import Err, Ok
+from std.result import Err, Ok, value
 
 from tuner.core.command import (
     USAGE,
@@ -48,7 +48,7 @@ def _query(
     target: Store, *, sql: str, parameters: Sequence[object] = ()
 ) -> tuple[str, int]:
     answer = store.query(target, sql=sql, parameters=parameters)
-    return (answer >> _shown | _failed).merged().value
+    return value(answer >> _shown | _failed)
 
 
 def _collected(target: Store, *, sources: Sources, window: Window) -> str:

@@ -4,11 +4,12 @@ from typing import Final
 lazy from collections.abc import Mapping
 
 from std.collections import FrozenList, FrozenOrderedDict
+from std.result import Ok
 
 from tests.support import opened
 from tuner.core.config import Config, decoded
 from tuner.core.github import Repository, Window, has_next, repository_of
-from tuner.shell import github
+from tuner.shell import github, store
 from tuner.shell.github import Failure, Fetch, Page
 lazy from tuner.shell.store import Store
 
@@ -93,7 +94,10 @@ def _fetch(runs: str, *jobs: int) -> Fetch:
 
 
 def _rows(target: Store, sql: str) -> FrozenList[object]:
-    return FrozenList(target.execute(sql).fetchall())
+    answer = store.query(target, sql=sql)
+    assert isinstance(answer, Ok)
+    _, rows = answer.value
+    return rows
 
 
 def _collected(target: Store, runs: str, *jobs: int) -> str:
