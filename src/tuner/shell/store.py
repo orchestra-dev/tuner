@@ -56,10 +56,10 @@ def opened(home: Path) -> Result[Store, str]:
     try:
         store = duckdb.connect(path)
     except duckdb.Error as error:
-        return Err(error=str(error))
+        return Err(str(error))
     for table in (UTC, *TELEMETRY_TABLES, *VIEWS):
         _ = store.execute(table)
-    return Ok(value=store)
+    return Ok(store)
 
 
 def position(store: Store, *, source: str) -> str | None:
@@ -184,10 +184,8 @@ def query(
         described = result.description or ()
         rows = result.fetchall() if described else ()
     except duckdb.Error as error:
-        return Err(error=str(error))
-    return Ok(
-        value=(
-            FrozenList(column for column, *_ in described),
-            FrozenList(FrozenList(row) for row in rows),
-        )
-    )
+        return Err(str(error))
+    return Ok((
+        FrozenList(column for column, *_ in described),
+        FrozenList(FrozenList(row) for row in rows),
+    ))

@@ -148,7 +148,7 @@ ATTRIBUTES: Final = TypeAdapter(Attributes)
 
 def _decoded[T](text: bytes | str, *, schema: TypeAdapter[T]) -> T | None:
     try:
-        return schema.validate_json(text, strict=True)
+        return schema.validate_json(text, strict=True, extra="ignore")
     except ValidationError:
         return None
 

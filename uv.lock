@@ -502,10 +502,7 @@ wheels = [
 [[package]]
 name = "std"
 version = "0.1.0"
-source = { git = "https://github.com/orchestra-dev/std?rev=65e61a47558183f2afcfda16a5bf7701c3c7af23#65e61a47558183f2afcfda16a5bf7701c3c7af23" }
-dependencies = [
-    { name = "pydantic" },
-]
+source = { git = "https://github.com/orchestra-dev/std?rev=c6ed1af728b1f27ce5134b2aad4a22eb9a0004ae#c6ed1af728b1f27ce5134b2aad4a22eb9a0004ae" }
 
 [[package]]
 name = "textual"
@@ -550,7 +547,7 @@ dev = [
 requires-dist = [
     { name = "duckdb", specifier = ">=2.0.1" },
     { name = "pydantic", specifier = ">=2.13" },
-    { name = "std", git = "https://github.com/orchestra-dev/std?rev=65e61a47558183f2afcfda16a5bf7701c3c7af23" },
+    { name = "std", git = "https://github.com/orchestra-dev/std?rev=c6ed1af728b1f27ce5134b2aad4a22eb9a0004ae" },
 ]
 
 [package.metadata.requires-dev]

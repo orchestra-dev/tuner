@@ -395,7 +395,7 @@ def _points(request: Export, *, service: str) -> FrozenList[MetricPoint]:
 
 def _decoded(line: bytes) -> Export | None:
     try:
-        return EXPORT.validate_json(line)
+        return EXPORT.validate_json(line, extra="ignore")
     except ValidationError:
         return None
 

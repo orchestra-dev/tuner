@@ -104,7 +104,7 @@ def _read[T](
     if isinstance(reply, Failure):
         return reply
     try:
-        return schema.validate_json(reply.body), reply.more
+        return schema.validate_json(reply.body, extra="ignore"), reply.more
     except ValidationError:
         return Failure(reason=f"unexpected reply on {route}")
 
