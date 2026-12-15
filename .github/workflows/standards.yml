@@ -24,20 +24,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: orchestra-dev/standards
-          ref: 1b180836f634b6fb9ddedd295e5b0ceec979d661
+          ref: 8d037c9fd4fb83af289f5bceeeb7eb13fa7a26bb
           path: .standards
           persist-credentials: false
 
-      - id: pins
-        run: grep -E '^[A-Z_]+=' .standards/tools.env >> "$GITHUB_OUTPUT"
-
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         with:
-          version: ${{ steps.pins.outputs.UV }}
-          python-version: ${{ steps.pins.outputs.PYTHON }}
+          version-file: .standards/pyproject.toml
 
-      - env:
-          PYTHON: ${{ steps.pins.outputs.PYTHON }}
-        run: uv python install "$PYTHON"
+      - run: uv python install
+      - run: uv sync --frozen
 
       - run: uv run --frozen -q --all-packages --project .standards/checks python -I -m checks verify
