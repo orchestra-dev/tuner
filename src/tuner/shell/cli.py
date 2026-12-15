@@ -51,7 +51,9 @@ def _collected(target: Store, *, sources: Sources, window: Window) -> str:
     return "".join((
         transcripts.collect(target, home=sources.home),
         github.collect(target, sources=sources, window=window),
-        telemetry.collect(target, root=sources.home / telemetry.TELEMETRY),
+        telemetry.collect(
+            target, root=sources.home / telemetry.TELEMETRY, now=sources.now
+        ),
     ))
 
 

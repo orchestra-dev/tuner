@@ -2,6 +2,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Final, assert_never
 lazy from collections.abc import Sequence
+lazy from datetime import date
 
 import duckdb
 from std.collections import FrozenList, FrozenOrderedSet
@@ -16,6 +17,7 @@ from tuner.core.telemetry import (
     Span,
     StatusCode,
 )
+from tuner.shell.retention import SCHEMA
 
 STORE: Final = Path(".local", "share", "tuner", "stats.duckdb")
 
@@ -57,7 +59,7 @@ def opened(home: Path) -> Result[Store, str]:
         store = duckdb.connect(path)
     except duckdb.Error as error:
         return Err(error=str(error))
-    for table in (UTC, *TELEMETRY_TABLES, *VIEWS):
+    for table in (UTC, *TELEMETRY_TABLES, *SCHEMA, *VIEWS):
         _ = store.execute(table)
     return Ok(value=store)
 
@@ -72,6 +74,21 @@ def position(store: Store, *, source: str) -> str | None:
 
 def advance(store: Store, *, source: str, at: str) -> None:
     _ = store.execute(CURSOR_WRITE, (source, at))
+
+
+def received(store: Store, *, name: str) -> bool:
+    return (
+        store.execute(
+            "select name from standards_check_batches where name = ?", (name,)
+        ).fetchone()
+        is not None
+    )
+
+
+def receive(store: Store, *, name: str, on: date) -> None:
+    _ = store.execute(
+        "insert into standards_check_batches values (?, ?)", (name, on)
+    )
 
 
 def _span_row(span: Span) -> FrozenList[object]:
