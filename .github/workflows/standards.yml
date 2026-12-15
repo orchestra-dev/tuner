@@ -33,5 +33,6 @@ jobs:
           version-file: .standards/pyproject.toml
 
       - run: uv python install
+      - run: uv sync --frozen
 
       - run: uv run --frozen -q --all-packages --project .standards/checks python -I -m checks verify
