@@ -22,6 +22,7 @@ STORE: Final = Path(".local", "share", "tuner", "stats.duckdb")
 TELEMETRY_TABLES: Final = FrozenList((
     "create table if not exists spans (trace_id text, span_id text, parent_span_id text, service text, name text, started_at timestamptz, ended_at timestamptz, status text, attributes json)",
     "create table if not exists metric_points (service text, name text, kind text, value double, occurred_at timestamptz, attributes json)",
+    "create table if not exists qa_targets (category text primary key, seconds double not null check (isfinite(seconds) and seconds > 0))",
     "create table if not exists cursors (source text primary key, position text)",
 ))
 

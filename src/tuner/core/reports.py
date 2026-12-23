@@ -3,6 +3,32 @@ from typing import Final
 from std.collections import FrozenList, FrozenOrderedDict
 
 VIEWS: Final = FrozenList((
+    """create or replace view qa_timings as
+with executions as (
+    select started_at as measured_at, attributes->>'repo' as repo, attributes->>'part' as part,
+        attributes->>'check' as operation, attributes->>'kind' as kind,
+        attributes->>'scope' as scope, attributes->>'outcome' as outcome,
+        epoch(ended_at - started_at) as seconds, try_cast(attributes->>'units' as int) as units,
+        try_cast(attributes->>'scope_seconds' as json) as timings
+    from spans where service = 'standards' and name = 'check'
+), readings as (
+    select measured_at, repo, part, operation, coalesce(unit.key, scope) as scope, outcome,
+        coalesce(unit.value::double, seconds) as seconds,
+        case when unit.key is null and units is distinct from 1 then null
+             when kind = 'command' then 'command'
+             when operation = 'mutation' then 'mutation'
+             when operation in ('test', 'doctest') then 'test'
+             when kind = 'check' then 'static' end as category
+    from executions left join lateral json_each(timings) unit on true
+    union all
+    select occurred_at, attributes->>'repo', '.', attributes->>'mode', attributes->>'scope',
+        attributes->>'outcome', value,
+        case when attributes->>'scope' = 'full' then attributes->>'mode' end
+    from metric_points where service = 'standards' and name = 'checks.elapsed'
+)
+select readings.*, qa_targets.seconds as target_seconds,
+    readings.seconds - qa_targets.seconds as difference_seconds
+from readings left join qa_targets using (category)""",
     """create or replace view github_runs as select trace_id, span_id, started_at, status,
     (attributes->>'vcs.owner.name') || '/' || (attributes->>'vcs.repository.name') as repo,
     attributes->>'cicd.pipeline.run.id' as run,
@@ -107,9 +133,16 @@ group by sessions.session, sessions.repository, sessions.model,
     sessions.started_at, sessions.ended_at
 order by sessions.started_at, sessions.session"""
 
+QA: Final = """select strftime(measured_at, '%H:%M:%S') as measured, repo, part, operation, scope,
+    outcome, seconds, target_seconds, difference_seconds
+from qa_timings
+where measured_at::date = $1 and ($2::text is null or repo = regexp_extract($2, '[^/]+$'))
+order by measured_at, repo, part, operation, scope"""
+
 REPORTS: Final[FrozenOrderedDict[str, str]] = FrozenOrderedDict((
     ("landing", LANDING),
     ("gate", GATE),
+    ("qa", QA),
     ("runs", RUNS),
     ("failures", FAILURES),
     ("agents", AGENTS),
