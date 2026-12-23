@@ -10,10 +10,7 @@ Manage targets in the local Tuner database with `tuner query`. The `qa_targets` 
 
 ## Check passes
 
-Run checks from this checkout using the Standards revision pinned by CI.
-Set `STANDARDS` to a separate checkout at the revision listed in the
-[Standards workflow](.github/workflows/standards.yml), then use the same
-runner to verify the integrated change.
+Set `STANDARDS` to a checkout of the revision pinned by the [Standards workflow](.github/workflows/standards.yml). From the Tuner root, verify the integrated change.
 
 ```sh
 uv run --frozen --all-packages --project "$STANDARDS/checks" python -I -m checks verify
